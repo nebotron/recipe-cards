@@ -147,6 +147,16 @@
   }
   var SCALES = [[0.5, "½×"], [1, "1×"], [1.5, "1½×"], [2, "2×"], [3, "3×"]];
   var currentScale = 1;
+  // Reads a typed multiplier: "3", "0.75", "2/3", "1 1/2", "1-1/2" or "1½",
+  // with an optional trailing "x" or "×". Returns null unless it is a
+  // positive number.
+  function parseScale(text) {
+    var s = text.trim().replace(/\s*[x×]$/i, "").replace(",", ".")
+      .replace(/[¼-¾⅐-⅞]/g, function (c) { return " " + c.normalize("NFKD").replace("\u2044", "/"); }).trim();
+    var m = /^(?:(\d+)(?:\s+|\s*-\s*))?(\d+)\s*\/\s*(\d+)$/.exec(s);
+    var n = m ? Number(m[1] || 0) + m[2] / m[3] : /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : 0;
+    return n > 0 && isFinite(n) ? n : null;
+  }
   // Draws the table at the current scale, plus the title and source, from data.
   function render() {
     document.title = data.title || slug;
@@ -155,12 +165,19 @@
     card.querySelectorAll(".scale button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-scale")) === currentScale));
     });
+    // The field shows the scale only when no button does, as it was typed.
+    var input = card.querySelector(".scale input");
+    var preset = SCALES.some(function (x) { return x[0] === currentScale; });
+    if (preset) input.value = "";
+    else if (parseScale(input.value) !== currentScale) input.value = Math.round(currentScale * 1000) / 1000 || currentScale;
+    input.classList.toggle("active", !preset);
+    input.removeAttribute("aria-invalid");
     var source = card.querySelector(".source");
     source.hidden = !data.source;
     source.innerHTML = !data.source ? "" : "Source: " + (/^https?:\/\//.test(data.source)
       ? "<a href=\"" + esc(data.source) + "\">" + esc(data.source) + "</a>" : esc(data.source));
   }
-  // The scale buttons multiply every amount and the yield, then re-render the
+  // The scale buttons and field multiply every amount and the yield, then re-render the
   // table. The chosen scale stays in the URL (?x=2) so a reload keeps it.
   function setScale(scale) {
     var params = new URLSearchParams(location.search);
@@ -175,8 +192,15 @@
       var button = e.target.closest("button");
       if (button) setScale(Number(button.getAttribute("data-scale")));
     });
+    var input = card.querySelector(".scale input");
+    input.addEventListener("change", function () {
+      var scale = input.value.trim() ? parseScale(input.value) : 1;
+      if (scale) setScale(scale); else input.setAttribute("aria-invalid", "true");
+    });
+    // Leaving the field applies it and closes the on-screen keyboard.
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") input.blur(); });
     var initial = Number(new URLSearchParams(location.search).get("x"));
-    currentScale = initial > 0 ? initial : 1;
+    currentScale = initial > 0 && isFinite(initial) ? initial : 1;
   }
   fetch(root + "recipes/" + slug + ".yaml", { cache: "no-store" }).then(function (r) {
     if (r.status === 404) throw new Error("No recipe named \"" + slug + "\".");
@@ -188,7 +212,8 @@
     card.innerHTML = "<div class=\"scale\" role=\"group\" aria-label=\"Scale recipe\">Scale:" +
       SCALES.map(function (x) {
         return " <button type=\"button\" data-scale=\"" + x[0] + "\">" + x[1] + "</button>";
-      }).join("") + "</div><div class=\"copy\"><button type=\"button\" class=\"copy\">" +
+      }).join("") + " <input type=\"text\" autocomplete=\"off\" enterkeyhint=\"done\" placeholder=\"Other\"" +
+      " aria-label=\"Other multiplier, such as 2/3 or 1.25\"></div><div class=\"copy\"><button type=\"button\" class=\"copy\">" +
       "Copy ingredients</button> <span class=\"copy-status\" role=\"status\"></span></div>" +
       "<div class=\"table\"></div><p class=\"source\"></p>";
     scaleOnTap();

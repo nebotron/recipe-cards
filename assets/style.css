@@ -138,9 +138,22 @@ ul.recipes { padding-left: 20px; }
   border: 1px solid var(--line);
   cursor: pointer;
 }
-.scale button[aria-pressed="true"] { background: var(--action); font-weight: bold; }
+.scale input {
+  font: inherit;
+  width: 4em;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  color: var(--fg);
+  background: var(--cell);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+.scale button[aria-pressed="true"], .scale input.active { background: var(--action); font-weight: bold; }
+.scale input[aria-invalid="true"] { border-color: #c00; outline-color: #c00; }
 @media (max-width: 640px) {
   .scale button { padding: 6px 8px; }
+  /* iOS zooms the page when a field under 16px is focused. */
+  .scale input { padding: 6px 8px; font-size: 16px; }
 }
 div.copy { margin: 0 0 8px; }
 button.copy {

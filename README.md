@@ -10,6 +10,8 @@ with GitHub Pages.
 - `/recipe-cards/<slug>`: renders `recipes/<slug>.yaml` in the browser. GitHub
   Pages serves `404.html` for these paths, which reads the slug from the URL.
   `recipe.html?r=<slug>` renders the same card on any static server.
+- **Scale** multiplies every amount and the yield. Pick a preset or type any
+  multiplier: `0.75`, `2/3`, `1 1/2`.
 - **Copy ingredients** on a card copies the shopping list (at the current
   scale, one item per line, skipping ingredients marked done) to paste into
   a list app like AnyList.

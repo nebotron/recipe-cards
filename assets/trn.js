@@ -31,6 +31,8 @@
       var k = Math.round(frac * d);
       if (!best && Math.abs(frac - k / d) < 0.02) best = [k, d];
     });
+    // Too small for a fraction: keep it from rounding to 0.
+    if (n > 0 && n < 0.1 && !(best && best[0])) return String(Number(n.toPrecision(2)));
     if (!best) return String(Math.round(n * 100) / 100);
     if (best[0] === best[1]) { whole++; best[0] = 0; }
     if (!best[0]) return String(whole);
